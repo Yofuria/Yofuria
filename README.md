@@ -6,7 +6,7 @@
 
 Reward Modeling · LLM Alignment · Continual Learning · Agent Memory
 
-[Homepage](https://yofuria.github.io/) ·
+[Homepage](https://xiaobowang.com/) ·
 [Google Scholar](https://scholar.google.com/citations?user=GNO0HzAAAAAJ) ·
 [Semantic Scholar](https://www.semanticscholar.org/author/Xiaobo-Wang/2297250786) ·
 [Hugging Face](https://huggingface.co/Yofuria) ·
@@ -36,7 +36,7 @@ Intelligence (BIGAI). I am open to research collaboration.
 
 - **SAVE** — On-policy feedback for reward model self-supervised improvement.
   [[Paper]](https://arxiv.org/abs/2605.30888)
-  [[Project]](https://yofuria.github.io/projects/save/)
+  [[Project]](https://xiaobowang.com/projects/save/)
 - **UAPO** — Uncertainty-aware preference optimization. **EMNLP 2025**.
   [[Paper]](https://arxiv.org/abs/2509.10515)
   [[Data]](https://huggingface.co/collections/Yofuria/uapo)
