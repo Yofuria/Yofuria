@@ -2,20 +2,20 @@
 
 These small badges share the same data on [my website](https://yofuria.github.io/) and [GitHub profile](https://github.com/Yofuria).
 
-**Scholar citations: 115** · Last successfully collected: 2026-12-09T15:53:31Z.
+**Scholar citations: 115** · Last successfully collected: 2026-12-10T17:38:30Z.
 
 **Project stars: 789** across 8 listed open-source projects, including organization repositories. Each repository is counted once, using its stable GitHub ID. This is a project total, not stars owned by the personal account or a count of unique people.
 
 | Repository | Stars | Last successfully checked (UTC) |
 | --- | ---: | --- |
-| [simple-agent-lab/RSIHub](https://github.com/simple-agent-lab/RSIHub) | 407 | 2026-12-09T17:29:07Z |
-| [bigai-nlco/belief-context-graph](https://github.com/bigai-nlco/belief-context-graph) | 218 | 2026-12-09T17:29:07Z |
-| [bigai-ai/ICE](https://github.com/bigai-ai/ICE) | 57 | 2026-12-09T17:29:07Z |
-| [bigai-nlco/Awesome-AI-Memory](https://github.com/bigai-nlco/Awesome-AI-Memory) | 42 | 2026-12-09T17:29:07Z |
-| [simple-agent-lab/simple-long-horizon-agent](https://github.com/simple-agent-lab/simple-long-horizon-agent) | 37 | 2026-12-09T17:29:07Z |
-| [bigai-nlco/ReflectEvo](https://github.com/bigai-nlco/ReflectEvo) | 22 | 2026-12-09T17:29:07Z |
-| [bigai-nlco/PoliCon](https://github.com/bigai-nlco/PoliCon) | 4 | 2026-12-09T17:29:07Z |
-| [bigai-nlco/RAM](https://github.com/bigai-nlco/RAM) | 2 | 2026-12-09T17:29:07Z |
+| [simple-agent-lab/RSIHub](https://github.com/simple-agent-lab/RSIHub) | 407 | 2026-12-10T19:01:43Z |
+| [bigai-nlco/belief-context-graph](https://github.com/bigai-nlco/belief-context-graph) | 218 | 2026-12-10T19:01:43Z |
+| [bigai-ai/ICE](https://github.com/bigai-ai/ICE) | 57 | 2026-12-10T19:01:43Z |
+| [bigai-nlco/Awesome-AI-Memory](https://github.com/bigai-nlco/Awesome-AI-Memory) | 42 | 2026-12-10T19:01:43Z |
+| [simple-agent-lab/simple-long-horizon-agent](https://github.com/simple-agent-lab/simple-long-horizon-agent) | 37 | 2026-12-10T19:01:43Z |
+| [bigai-nlco/ReflectEvo](https://github.com/bigai-nlco/ReflectEvo) | 22 | 2026-12-10T19:01:43Z |
+| [bigai-nlco/PoliCon](https://github.com/bigai-nlco/PoliCon) | 4 | 2026-12-10T19:01:43Z |
+| [bigai-nlco/RAM](https://github.com/bigai-nlco/RAM) | 2 | 2026-12-10T19:01:43Z |
 
 The workflow attempts updates twice daily at 00:00 and 12:00 China time (16:00 and 04:00 UTC), and supports manual runs. It compares Google Scholar and Semantic Scholar on every update and displays the larger count. The citations badge links to the corresponding author profile; ties prefer Google Scholar. A failed source keeps its previous value and timestamp. If it has no snapshot, the available source is used; if neither has valid data, all published output is left untouched.
 
