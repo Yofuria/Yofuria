@@ -101,7 +101,7 @@ class CitationComparisonTests(unittest.TestCase):
         with patch.object(metrics, "fetch_json", side_effect=[google(101), author, *pages]) as fetch:
             result = metrics.collect_citations(CONFIG, {}, NOW)
         self.assertEqual(result["value"], 107)
-        self.assertIn("/papers?fields=citationCount,title,externalIds&limit=1000&offset=2", fetch.call_args.args[0])
+        self.assertIn("/papers?fields=citationCount&limit=1000&offset=2", fetch.call_args.args[0])
 
     def test_incomplete_papers_cannot_replace_previous_snapshot(self):
         previous = self.collect([google(101), semantic(107)])

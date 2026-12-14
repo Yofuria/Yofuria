@@ -47,7 +47,9 @@ def utc_date(value):
 
 def semantic_citations(author_id, details=None):
     base = f"https://api.semanticscholar.org/graph/v1/author/{author_id}"
-    author = fetch_json(base + "?fields=authorId,name,paperCount,citationCount,papers.citationCount,papers.title,papers.externalIds")
+    paper_fields = "citationCount" if details is None else "citationCount,title,externalIds"
+    fields = ",".join("papers." + field for field in paper_fields.split(","))
+    author = fetch_json(base + "?fields=authorId,name,paperCount,citationCount," + fields)
     if not isinstance(author, dict) or author.get("authorId") != author_id:
         raise ValueError("Semantic Scholar author does not match the configured ID")
     expected = count(author["paperCount"])
@@ -74,7 +76,7 @@ def semantic_citations(author_id, details=None):
         papers.clear()
         offset = 0
         while True:
-            page = fetch_json(base + f"/papers?fields=citationCount,title,externalIds&limit=1000&offset={offset}")
+            page = fetch_json(base + f"/papers?fields={paper_fields}&limit=1000&offset={offset}")
             if not isinstance(page, dict) or page.get("offset") != offset:
                 raise ValueError("Unexpected Semantic Scholar pagination offset")
             add_papers(page["data"])
@@ -169,7 +171,7 @@ def collect_citations(config, previous, now, details=None):
         print("Semantic Scholar unavailable; retaining its last valid snapshot if available.", file=sys.stderr)
 
     upload = OUTPUT / "citebeat.json"
-    if upload.is_file():
+    if details is not None and upload.is_file():
         try:
             use_browser_snapshot(json.loads(upload.read_text()), config, sources, details, now)
         except (OSError, ValueError, KeyError, AttributeError, TypeError):
@@ -274,13 +276,16 @@ def write_outputs(stats):
         f"| [{r['name']}]({r['url']}) | {r['stars']:,} | {r['updatedAt']} |"
         for r in stats["github"]["repositories"]
     )
-    (OUTPUT / "README.md").write_text(f'''# Profile metrics
-
-These badges share the same data on [my website](https://xiaobowang.com/) and [GitHub profile](https://github.com/Yofuria). [Citation history](https://xiaobowang.com/pages/citations.html) tracks individual papers and estimates the union of citing works using titles, DOIs and arXiv IDs.
+    report = ""
+    if os.environ.get("CITEBEAT_ENABLED") == "true":
+        report = """ [Citation history](https://xiaobowang.com/pages/citations.html) tracks individual papers and estimates the union of citing works using titles, DOIs and arXiv IDs.
 
 The history starts on October 28, 2026. Paper-level tracking and cross-source matching began on December 14, 2026. Different versions of a publication can share a title. The report combines those records and counts a citing work once per cited paper in the combined view. Missing lists are marked as partial.
 
-Optional [CiteBeat](https://github.com/sci-m-wang/CiteBeat) uploads use the GitHub Pages destination `Yofuria/Yofuria`, branch `main`, file `metrics/citebeat.json`. The workflow accepts a newer, complete Google Scholar or Semantic Scholar snapshot for the configured author. Combined estimates stay separate from the badge comparison.
+Optional [CiteBeat](https://github.com/sci-m-wang/CiteBeat) uploads use the GitHub Pages destination `Yofuria/Yofuria`, branch `main`, file `metrics/citebeat.json`. The workflow accepts a newer, complete Google Scholar or Semantic Scholar snapshot for the configured author. Combined estimates stay separate from the badge comparison."""
+    (OUTPUT / "README.md").write_text(f'''# Profile metrics
+
+These badges share the same data on [my website](https://xiaobowang.com/) and [GitHub profile](https://github.com/Yofuria).{report}
 
 **Scholar citations: {stats['citations']['value']:,}** · Last successfully collected: {stats['citations']['updatedAt']}.
 
@@ -304,12 +309,13 @@ def main():
     path = OUTPUT / "stats.json"
     previous = json.loads(path.read_text()) if path.exists() else {}
     now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-    details = {}
+    details = {} if os.environ.get("CITEBEAT_ENABLED") == "true" else None
     stats = collect(config, previous, now, details)
-    try:
-        update_history(OUTPUT, stats, details, fetch_json)
-    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
-        print(f"::warning::Unable to refresh citation history ({type(error).__name__}).")
+    if details is not None:
+        try:
+            update_history(OUTPUT, stats, details, fetch_json)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+            print(f"::warning::Unable to refresh citation history ({type(error).__name__}).")
     write_outputs(stats)
     print(f"Published metrics: {stats['citations']['value']} citations; {stats['github']['value']} project stars.")
 
