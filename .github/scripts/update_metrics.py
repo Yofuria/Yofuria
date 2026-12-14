@@ -278,6 +278,10 @@ def write_outputs(stats):
 
 These badges share the same data on [my website](https://xiaobowang.com/) and [GitHub profile](https://github.com/Yofuria). [Citation history](https://xiaobowang.com/pages/citations.html) tracks individual papers and estimates the union of citing works using titles, DOIs and arXiv IDs.
 
+The history starts on October 28, 2026. Paper-level tracking and cross-source matching began on December 14, 2026. Different versions of a publication can share a title. The report combines those records and counts a citing work once per cited paper in the combined view. Missing lists are marked as partial.
+
+Optional [CiteBeat](https://github.com/sci-m-wang/CiteBeat) uploads use the GitHub Pages destination `Yofuria/Yofuria`, branch `main`, file `metrics/citebeat.json`. The workflow accepts a newer, complete Google Scholar or Semantic Scholar snapshot for the configured author. Combined estimates stay separate from the badge comparison.
+
 **Scholar citations: {stats['citations']['value']:,}** · Last successfully collected: {stats['citations']['updatedAt']}.
 
 **Project stars: {stats['github']['value']:,}** across {len(stats['github']['repositories'])} listed open-source projects, including organization repositories. Each repository is counted once, using its stable GitHub ID. This is a project total, not stars owned by the personal account or a count of unique people.

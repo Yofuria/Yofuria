@@ -7,6 +7,7 @@
 Reward Modeling · LLM Alignment · Continual Learning · Agent Memory
 
 [Homepage](https://xiaobowang.com/) ·
+[Citation history](https://xiaobowang.com/pages/citations.html) ·
 [Google Scholar](https://scholar.google.com/citations?user=GNO0HzAAAAAJ) ·
 [Semantic Scholar](https://www.semanticscholar.org/author/Xiaobo-Wang/2297250786) ·
 [Hugging Face](https://huggingface.co/Yofuria) ·
