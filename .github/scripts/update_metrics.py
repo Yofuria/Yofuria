@@ -15,6 +15,8 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from citation_history import google_papers, update_history
+
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "metrics"
 
@@ -43,9 +45,9 @@ def utc_date(value):
     return date.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def semantic_citations(author_id):
+def semantic_citations(author_id, details=None):
     base = f"https://api.semanticscholar.org/graph/v1/author/{author_id}"
-    author = fetch_json(base + "?fields=authorId,name,paperCount,citationCount,papers.citationCount")
+    author = fetch_json(base + "?fields=authorId,name,paperCount,citationCount,papers.citationCount,papers.title,papers.externalIds")
     if not isinstance(author, dict) or author.get("authorId") != author_id:
         raise ValueError("Semantic Scholar author does not match the configured ID")
     expected = count(author["paperCount"])
@@ -61,9 +63,10 @@ def semantic_citations(author_id):
             if not isinstance(paper_id, str) or not paper_id:
                 raise ValueError("Missing Semantic Scholar paper ID")
             citations = count(paper["citationCount"])
-            if paper_id in papers and papers[paper_id] != citations:
+            if paper_id in papers and papers[paper_id]["count"] != citations:
                 raise ValueError("Conflicting citation counts for a duplicate paper")
-            papers[paper_id] = citations
+            papers[paper_id] = {"id": paper_id, "title": paper.get("title"), "count": citations,
+                                "arxiv": (paper.get("externalIds") or {}).get("ArXiv")}
 
     add_papers(author["papers"])
     if len(papers) < expected:
@@ -71,7 +74,7 @@ def semantic_citations(author_id):
         papers.clear()
         offset = 0
         while True:
-            page = fetch_json(base + f"/papers?fields=citationCount&limit=1000&offset={offset}")
+            page = fetch_json(base + f"/papers?fields=citationCount,title,externalIds&limit=1000&offset={offset}")
             if not isinstance(page, dict) or page.get("offset") != offset:
                 raise ValueError("Unexpected Semantic Scholar pagination offset")
             add_papers(page["data"])
@@ -84,15 +87,51 @@ def semantic_citations(author_id):
 
     if len(papers) != expected:
         raise ValueError("Incomplete Semantic Scholar paper list; keeping the previous snapshot")
-    total = count(sum(papers.values()))
+    total = count(sum(row["count"] for row in papers.values()))
     # The author aggregate can differ from the website. On 2026-11-15 it was
     # 103, while these 10 paper counts summed to the website's displayed 107.
     print(f"Semantic Scholar: {total} citations across {len(papers)} papers "
           f"(author aggregate: {count(author['citationCount'])}).")
+    if details is not None:
+        details["semanticScholar"] = list(papers.values())
     return total
 
 
-def collect_citations(config, previous, now):
+def use_browser_snapshot(snapshot, config, sources, details, now):
+    """Use only newer, single-source CiteBeat uploads for the configured author."""
+    if snapshot.get("schema") != "citation.snapshot" or snapshot.get("schemaVersion") != 1:
+        raise ValueError("Unknown snapshot format")
+    source = snapshot["source"]
+    if source["provider"] == "scholar" and source["authorId"] == config["scholarId"]:
+        name = "googleScholar"
+        url = f"https://scholar.google.com/citations?user={config['scholarId']}"
+    elif source["provider"] == "semanticscholar" and str(source["authorId"]) == config["semanticScholarId"]:
+        name = "semanticScholar"
+        url = config["semanticScholarUrl"]
+    else:
+        raise ValueError("Wrong author or unsupported provider")
+    at = utc_date(source["fetchedAt"])
+    if at > now or at <= sources.get(name, {}).get("updatedAt", ""):
+        return
+    total = count(snapshot["metrics"]["citations"])
+    rows = [{"id": p["id"], "title": p["title"], "count": count(p["citations"])}
+            for p in snapshot["papers"]]
+    if (not rows or len(rows) != count(snapshot["metrics"]["paperCount"])
+            or len({p["id"] for p in rows}) != len(rows) or sum(p["count"] for p in rows) != total
+            or not all(isinstance(p["id"], str) and p["id"] and isinstance(p["title"], str)
+                       and p["title"].strip() for p in rows)):
+        raise ValueError("Incomplete snapshot")
+    if details is not None:
+        existing = {p["title"].casefold(): p for p in details.get(name, []) if p.get("title")}
+        for i, row in enumerate(rows):
+            old = existing.get(row["title"].casefold())
+            if old and old["count"] == row["count"]:
+                rows[i] = old
+        details[name] = rows
+    sources[name] = {"value": total, "updatedAt": at, "url": url}
+
+
+def collect_citations(config, previous, now, details=None):
     old_citations = previous.get("citations", {})
     cached = dict(old_citations.get("sources", {}))
     # Migrate the original Google-only JSON without losing its last good value.
@@ -108,22 +147,33 @@ def collect_citations(config, previous, now):
             "updatedAt": utc_date(scholar["updated"]),
             "url": f"https://scholar.google.com/citations?user={config['scholarId']}",
         }
-    except (HTTPError, URLError, TimeoutError, ValueError, KeyError) as error:
+        if details is not None:
+            try:
+                details["googleScholar"] = google_papers(scholar)
+            except (AttributeError, TypeError, KeyError):
+                print("::warning::Incomplete Google Scholar paper list.")
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
         if "googleScholar" in cached:
             sources["googleScholar"] = cached["googleScholar"]
         print("Google Scholar unavailable; retaining its last valid snapshot if available.", file=sys.stderr)
 
     try:
         sources["semanticScholar"] = {
-            "value": semantic_citations(config["semanticScholarId"]),
+            "value": semantic_citations(config["semanticScholarId"], details),
             "updatedAt": now,
             "url": config["semanticScholarUrl"],
         }
-    except (HTTPError, URLError, TimeoutError, ValueError, KeyError) as error:
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
         if "semanticScholar" in cached:
             sources["semanticScholar"] = cached["semanticScholar"]
         print("Semantic Scholar unavailable; retaining its last valid snapshot if available.", file=sys.stderr)
 
+    upload = OUTPUT / "citebeat.json"
+    if upload.is_file():
+        try:
+            use_browser_snapshot(json.loads(upload.read_text()), config, sources, details, now)
+        except (OSError, ValueError, KeyError, AttributeError, TypeError):
+            print("::warning::Ignoring invalid CiteBeat upload.")
     if not sources:
         raise RuntimeError("No valid citation counts available; leaving all published output untouched")
     for source in sources.values():
@@ -135,8 +185,8 @@ def collect_citations(config, previous, now):
     return {**sources[winner], "sources": sources}
 
 
-def collect(config, previous, now):
-    citations = collect_citations(config, previous, now)
+def collect(config, previous, now, details=None):
+    citations = collect_citations(config, previous, now, details)
 
     old_repos = {r["source"].lower(): r for r in previous.get("github", {}).get("repositories", [])}
     repositories = {}
@@ -226,7 +276,7 @@ def write_outputs(stats):
     )
     (OUTPUT / "README.md").write_text(f'''# Profile metrics
 
-These small badges share the same data on [my website](https://yofuria.github.io/) and [GitHub profile](https://github.com/Yofuria).
+These badges share the same data on [my website](https://xiaobowang.com/) and [GitHub profile](https://github.com/Yofuria). [Citation history](https://xiaobowang.com/pages/citations.html) tracks individual papers and estimates the union of citing works using titles, DOIs and arXiv IDs.
 
 **Scholar citations: {stats['citations']['value']:,}** · Last successfully collected: {stats['citations']['updatedAt']}.
 
@@ -250,7 +300,12 @@ def main():
     path = OUTPUT / "stats.json"
     previous = json.loads(path.read_text()) if path.exists() else {}
     now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-    stats = collect(config, previous, now)
+    details = {}
+    stats = collect(config, previous, now, details)
+    try:
+        update_history(OUTPUT, stats, details, fetch_json)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        print(f"::warning::Unable to refresh citation history ({type(error).__name__}).")
     write_outputs(stats)
     print(f"Published metrics: {stats['citations']['value']} citations; {stats['github']['value']} project stars.")
 
