@@ -34,6 +34,11 @@ Intelligence (BIGAI). I am open to research collaboration.
 
 ## Selected Research
 
+- **Beneath the Surface** — What We Overlook When We Talk About Agent Evolution.
+  **ICLR 2027**.
+  [[Paper]](https://arxiv.org/abs/2611.07624)
+  [[Project]](https://xiaobowang.com/projects/beneath-the-surface/)
+  [[Code]](https://github.com/simple-agent-lab/RSIHub)
 - **SAVE** — On-policy feedback for reward model self-supervised improvement.
   [[Paper]](https://arxiv.org/abs/2605.30888)
   [[Project]](https://xiaobowang.com/projects/save/)
