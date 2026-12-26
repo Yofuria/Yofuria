@@ -41,7 +41,6 @@ Intelligence (BIGAI). I am open to research collaboration.
   [[Code]](https://github.com/simple-agent-lab/RSIHub)
 - **SAVE** — On-policy feedback for reward model self-supervised improvement.
   [[Paper]](https://arxiv.org/abs/2605.30888)
-  [[Project]](https://xiaobowang.com/projects/save/)
 - **UAPO** — Uncertainty-aware preference optimization. **EMNLP 2025**.
   [[Paper]](https://arxiv.org/abs/2509.10515)
   [[Data]](https://huggingface.co/collections/Yofuria/uapo)
